@@ -463,6 +463,11 @@ PROVIDER_REGISTRY: dict[str, ProviderConfig] = {
         env_key="deepseek_api_key",
         health_url="https://api.deepseek.com/models",
     ),
+    "atlascloud": ProviderConfig(
+        base_url="https://api.atlascloud.ai/v1",
+        env_key="atlascloud_api_key",
+        health_url="https://api.atlascloud.ai/v1/models",
+    ),
     "qwen": ProviderConfig(
         base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
         env_key="qwen_api_key",
@@ -579,6 +584,7 @@ class Settings(BaseSettings):
     anthropic_refresh_token: str = ""
     kimi_api_key: str = ""
     deepseek_api_key: str = ""
+    atlascloud_api_key: str = ""
     qwen_api_key: str = ""
     zhipu_api_key: str = ""
     groq_api_key: str = ""

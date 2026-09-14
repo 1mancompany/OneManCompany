@@ -52,6 +52,21 @@ class TestResolveAuthChoice:
         assert prov.chat_class == "openai"
         assert prov.env_key == "azure_api_key"
 
+    def test_atlascloud_api_key_provider(self):
+        from onemancompany.core.auth_choices import resolve_auth_choice
+        from onemancompany.core.config import PROVIDER_REGISTRY, get_provider
+
+        option = resolve_auth_choice("atlascloud-api-key")
+        assert option is not None
+        assert option.provider == "atlascloud"
+        assert option.auth_method == "api_key"
+
+        assert "atlascloud" in PROVIDER_REGISTRY
+        provider = get_provider("atlascloud")
+        assert provider.base_url == "https://api.atlascloud.ai/v1"
+        assert provider.env_key == "atlascloud_api_key"
+        assert provider.health_url == "https://api.atlascloud.ai/v1/models"
+
 
 class TestAuthChoiceGroupsIntegrity:
     def test_all_groups_have_choices(self):

@@ -101,6 +101,7 @@ PROVIDER_DEFAULT_MODELS = {
     "openai": "gpt-4o",
     "anthropic": "claude-sonnet-4-20250514",
     "deepseek": "deepseek-chat",
+    "atlascloud": "deepseek-ai/deepseek-v4-flash",
     "kimi": "moonshot-v1-8k",
     "qwen": "qwen-plus",
     "zhipu": "glm-4",
