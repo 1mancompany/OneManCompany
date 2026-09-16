@@ -314,6 +314,8 @@ open http://localhost:8000
 
 Using Azure AI Foundry / Azure OpenAI? See [docs/providers-azure.md](docs/providers-azure.md).
 
+Atlas Cloud is also available as an optional OpenAI-compatible provider. Select **Atlas Cloud** during onboarding or in Settings, save your API key, and choose a model from the live catalog. The fallback model is `deepseek-ai/deepseek-v4-flash` when catalog discovery is unavailable.
+
 ---
 
 ## Under the Hood

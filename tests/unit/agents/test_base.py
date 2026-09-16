@@ -169,6 +169,28 @@ class TestMakeLlm:
         assert llm.model_name == "moonshot-v1-8k"
         assert "moonshot" in llm.openai_api_base
 
+    def test_atlascloud_provider(self, monkeypatch):
+        """Atlas Cloud should use its OpenAI-compatible endpoint."""
+        from onemancompany.agents import base as base_mod
+        from onemancompany.core import config as config_mod
+
+        mock_settings = MagicMock()
+        mock_settings.default_llm_model = "gpt-4"
+        mock_settings.atlascloud_api_key = "atlas-test-key"
+        monkeypatch.setattr(config_mod, "settings", mock_settings)
+
+        cfg = MagicMock()
+        cfg.llm_model = "deepseek-ai/deepseek-v4-flash"
+        cfg.temperature = 0.7
+        cfg.api_provider = "atlascloud"
+        cfg.api_key = ""
+        monkeypatch.setattr(base_mod, "employee_configs", {"00010": cfg})
+
+        llm = base_mod.make_llm("00010")
+        assert llm.model_name == "deepseek-ai/deepseek-v4-flash"
+        assert llm.openai_api_base.rstrip("/") == "https://api.atlascloud.ai/v1"
+        assert llm.openai_api_key.get_secret_value() == "atlas-test-key"
+
     def test_openai_direct_provider(self, monkeypatch):
         """OpenAI direct provider (not via OpenRouter)."""
         from onemancompany.agents import base as base_mod

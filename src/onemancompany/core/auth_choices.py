@@ -43,6 +43,9 @@ AUTH_CHOICE_GROUPS: list[AuthChoiceGroup] = [
     AuthChoiceGroup("deepseek", "DeepSeek", "API key", [
         AuthChoiceOption("deepseek-api-key", "API Key", provider="deepseek", auth_method="api_key"),
     ]),
+    AuthChoiceGroup("atlascloud", "Atlas Cloud", "OpenAI-compatible API key", [
+        AuthChoiceOption("atlascloud-api-key", "API Key", provider="atlascloud", auth_method="api_key"),
+    ]),
     AuthChoiceGroup("qwen", "Qwen", "OAuth + API key", [
         AuthChoiceOption("qwen-oauth", "OAuth", provider="qwen", auth_method="oauth", available=False),
         AuthChoiceOption("qwen-api-key", "API Key", provider="qwen", auth_method="api_key"),
