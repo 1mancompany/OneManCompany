@@ -13,6 +13,48 @@ RUNTIME = "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1"
 MANTLE = "https://bedrock-mantle.us-east-1.api.aws/v1"
 
 
+@pytest.mark.parametrize("model", ["converse/us.amazon.nova-lite-v1:0", "invoke/us.amazon.nova-lite-v1:0"])
+def test_nova_preserves_text_and_tool_identity(model):
+    route = Route(RUNTIME, model)
+    payload = route.payload({"messages": [{"role": "user", "content": "Where?"}]})
+    if route.api == "invoke":
+        assert payload["schemaVersion"] == "messages-v1"
+    tool = {"toolUseId": "t1", "name": "locate", "input": {"city": "Paris"}}
+    reply = route.completion({
+        "output": {"message": {"content": [{"text": "Checking"}, {"toolUse": tool}]}},
+        "stopReason": "tool_use",
+    })
+    choice = reply["choices"][0]
+    assert choice["finish_reason"] == "tool_calls"
+    assert choice["message"]["content"] == "Checking"
+    call = choice["message"]["tool_calls"][0]
+    assert call["id"] == "t1"
+    assert json.loads(call["function"]["arguments"]) == tool["input"]
+
+
+def test_messages_preserves_tool_call_and_truncation_reason():
+    result = Route(MANTLE, "messages/anthropic.claude-haiku-4-5").completion({
+        "content": [{"type": "tool_use", "id": "t2", "name": "lookup", "input": {}}],
+        "stop_reason": "max_tokens",
+    })
+    choice = result["choices"][0]
+    assert choice["finish_reason"] == "length"
+    assert choice["message"]["tool_calls"][0]["id"] == "t2"
+
+
+def test_responses_distinguishes_refusal_from_failed_generation():
+    route = Route(MANTLE, "responses/openai.gpt-oss-20b")
+    reply = route.completion({
+        "status": "incomplete",
+        "incomplete_details": {"reason": "content_filter"},
+        "output": [{"type": "message", "content": [{"refusal": "declined"}]}],
+    })
+    assert reply["choices"][0]["message"]["content"] == "declined"
+    assert reply["choices"][0]["finish_reason"] == "content_filter"
+    with pytest.raises(ValueError, match="did not complete"):
+        route.completion({"status": "failed"})
+
+
 @pytest.mark.parametrize(
     "model", ["openai.gpt-5.4", "openai.gpt-6.2-astra", "openai.gpt-oss-20b"]
 )

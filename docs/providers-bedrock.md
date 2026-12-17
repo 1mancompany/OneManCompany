@@ -65,6 +65,12 @@ Check that the model supports tool calls before assigning it to an agent.
 Runtime has no OpenAI model-list endpoint. Connection probes and heartbeats
 that use a model can incur inference charges.
 
+## Offline tests
+
+Run `uv run --extra bedrock pytest tests/unit/core/test_bedrock*.py`.
+The coverage job installs the same extra so the AWS signing and binary
+stream tests run with local fixtures. No AWS account is needed.
+
 ## Live check
 
 With credentials configured, run one billable, synthetic request through
