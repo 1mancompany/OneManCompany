@@ -30,6 +30,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+bedrock = [
+    "langchain-aws>=1.2,<2",
+    "openai>=2.54,<3",
+    "botocore>=1.39",
+]
 sandbox = [
     "opensandbox>=0.1",
     "opensandbox-code-interpreter>=0.1",

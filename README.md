@@ -392,7 +392,8 @@ You're not just using AI — you're leading a continuously growing, dynamically 
 
 - [ ] More built-in tools (Kanban board, progress visualization, Gantt chart, etc.)
 - [ ] Selectable frontend themes (futuristic, cyberpunk, minimalist, pixel-art, etc.)
-- [ ] More LLM provider options (Ollama local, Azure OpenAI, AWS Bedrock, etc.)
+- [x] [Amazon Bedrock Runtime and Mantle for hosted agents](docs/providers-bedrock.md)
+- [ ] More LLM provider options (Ollama local, etc.)
 - [ ] More efficient AI collaboration (multi-agent handoff, parallel execution, conflict resolution)
 - [ ] More efficient company-hosted agent Vessel logic (smarter retry, context carryover, cost-aware scheduling)
 
