@@ -566,6 +566,22 @@ class TestRunAutoPreservesEndpointConfig:
     def _write_env(self, tmp_path, body):
         (tmp_path / ".onemancompany.env").write_text(body, encoding="utf-8")
 
+    def test_bedrock_auto_preserves_region_and_key_over_other_providers(self, tmp_path, monkeypatch):
+        import onemancompany.onboard as onboard
+
+        self._write_env(tmp_path, (
+            "DEFAULT_API_PROVIDER=bedrock_mantle\n"
+            "AWS_BEARER_TOKEN_BEDROCK=aws-test\n"
+            "AWS_REGION=us-west-2\n"
+            "OPENROUTER_API_KEY=unrelated\n"
+        ))
+        monkeypatch.setattr(onboard, "DOT_ENV_FILENAME", ".onemancompany.env")
+        monkeypatch.chdir(tmp_path)
+        with patch.object(onboard, "_step_execute") as execute, patch.object(onboard, "_step_done"):
+            onboard.run_auto(skip_confirm=True)
+        assert execute.call_args.args[1:4] == ("bedrock_mantle", "aws-test", "openai.gpt-oss-20b")
+        assert execute.call_args.kwargs["base_url"] == "https://bedrock-mantle.us-west-2.api.aws/v1"
+
     def test_run_auto_passes_base_url_and_chat_class(self, tmp_path, monkeypatch):
         import onemancompany.onboard as onboard
 

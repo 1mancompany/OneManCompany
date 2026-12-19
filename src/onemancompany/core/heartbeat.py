@@ -16,6 +16,7 @@ import os
 
 from loguru import logger
 
+from onemancompany.core import bedrock
 from onemancompany.core.config import (
     EMPLOYEES_DIR,
     PF_LEVEL,
@@ -94,8 +95,11 @@ def check_needs_setup(emp_id: str) -> bool:
     if not prov:
         return True  # unknown provider → needs setup
 
-    # OpenRouter uses company key — no per-employee setup needed
-    if cfg.api_provider == PROVIDER_OPENROUTER:
+    # OpenRouter uses the company key. The configured Bedrock service can
+    # also use the company's AWS profile or instance role.
+    if cfg.api_provider == PROVIDER_OPENROUTER or (
+        cfg.api_provider in bedrock.PROVIDERS and cfg.api_provider == settings.default_api_provider
+    ):
         return False
 
     # Other providers need either employee key or company-level key
@@ -108,7 +112,7 @@ async def _check_provider_online(provider: str, api_key: str, model: str) -> boo
     Used by heartbeat cycle. Preserves the batching pattern: called once per
     company-level key, result shared across all employees using that key.
     """
-    if not api_key or not model:
+    if not model or (not api_key and provider not in bedrock.PROVIDERS):
         return False
     from onemancompany.core.auth_verify import probe_chat
     ok, _error = await probe_chat(provider, api_key, model, timeout=15.0)

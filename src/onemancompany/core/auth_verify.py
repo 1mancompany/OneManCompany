@@ -10,6 +10,7 @@ import asyncio
 
 from loguru import logger
 
+from onemancompany.core import bedrock
 from onemancompany.core.config import CHAT_CLASS_ANTHROPIC, CHAT_CLASS_OPENAI
 
 
@@ -91,7 +92,12 @@ async def probe_chat(
     resolved_chat_class = chat_class or (provider_cfg.chat_class if provider_cfg else CHAT_CLASS_OPENAI)
 
     try:
-        if resolved_chat_class == CHAT_CLASS_ANTHROPIC:
+        if provider in bedrock.PROVIDERS:
+            llm = await asyncio.to_thread(
+                bedrock.build_bedrock_model, provider, model, api_key, base_url, timeout=timeout
+            )
+            await asyncio.wait_for(llm.ainvoke("Reply with OK.", max_tokens=64), timeout=timeout)
+        elif resolved_chat_class == CHAT_CLASS_ANTHROPIC:
             client = _make_anthropic_client(api_key)
             await asyncio.wait_for(
                 client.messages.create(

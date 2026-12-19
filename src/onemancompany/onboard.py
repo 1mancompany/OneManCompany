@@ -23,6 +23,7 @@ from rich.text import Text
 
 SOURCE_ROOT = Path(__file__).parent.parent.parent
 
+from onemancompany.core import bedrock
 from onemancompany.core.config import (
     COMPANY_TEMPLATE_DIR, CONFIG_YAML_FILENAME,
     DATA_DIR_NAME, DOT_ENV_FILENAME, EMPLOYEES_DIR,
@@ -98,6 +99,8 @@ PAGE_SIZE = 15
 
 # Default model per provider (non-OpenRouter)
 PROVIDER_DEFAULT_MODELS = {
+    "bedrock": "us.amazon.nova-lite-v1:0",
+    "bedrock_mantle": "openai.gpt-oss-20b",
     "openai": "gpt-4o",
     "anthropic": "claude-sonnet-4-20250514",
     "deepseek": "deepseek-chat",
@@ -311,8 +314,8 @@ def _select_model_interactive(console: Console, all_models: list[dict]) -> str:
     return model
 
 
-def _step_llm(console: Console) -> tuple[str, str, str, str]:
-    """Select provider, enter API key, choose model. Returns (provider, api_key, model)."""
+def _step_llm(console: Console) -> tuple[str, str, str, str, str]:
+    """Return provider, key, model, endpoint and custom chat class."""
     from onemancompany.core.auth_choices import AUTH_CHOICE_GROUPS
     from onemancompany.core.config import PROVIDER_REGISTRY
 
@@ -344,6 +347,24 @@ def _step_llm(console: Console) -> tuple[str, str, str, str]:
 
     selected_group = next(g for g in available_groups if g.group_id == provider)
     console.print(f"\n  [bright_green]▸[/bright_green] Selected: [bold bright_cyan]{selected_group.label}[/bold bright_cyan]\n")
+
+    if provider in bedrock.PROVIDERS:
+        console.print("  Install Bedrock support with [bold]uv sync --extra bedrock[/bold].")
+        while True:
+            region = _inq.text(message="AWS Region:", default="us-east-1", style=INQ_STYLE).execute().strip()
+            try:
+                base_url = bedrock.regional_endpoint(provider, region)
+                break
+            except ValueError as exc:
+                console.print(f"  [red]{exc}[/red]")
+        api_key = _inq.secret(
+            message="Bedrock API key (leave empty for the AWS credential chain):", style=INQ_STYLE,
+        ).execute().strip()
+        model = _inq.text(
+            message="Bedrock model or inference profile ID:",
+            default=PROVIDER_DEFAULT_MODELS[provider], style=INQ_STYLE,
+        ).execute().strip()
+        return provider, api_key, model, base_url, ""
 
     # 2. Enter API key
     console.print(
@@ -1033,7 +1054,10 @@ def run_auto(*, skip_confirm: bool = False) -> None:
             env[k.strip()] = v.strip()
 
     # Determine provider from env keys
-    if env.get(ENV_KEY_OPENROUTER):
+    if env.get(ENV_KEY_DEFAULT_PROVIDER) in bedrock.PROVIDERS:
+        provider = env[ENV_KEY_DEFAULT_PROVIDER]
+        api_key = env.get("AWS_BEARER_TOKEN_BEDROCK", "")
+    elif env.get(ENV_KEY_OPENROUTER):
         provider = PROVIDER_OPENROUTER
         api_key = env[ENV_KEY_OPENROUTER]
     elif env.get(ENV_KEY_ANTHROPIC):
@@ -1044,13 +1068,17 @@ def run_auto(*, skip_confirm: bool = False) -> None:
         provider = env.get(ENV_KEY_DEFAULT_PROVIDER, PROVIDER_OPENROUTER)
         api_key = env.get(f"{provider.upper()}_API_KEY", "")
 
-    model = env.get(ENV_KEY_DEFAULT_MODEL, "anthropic/claude-sonnet-4")
+    default_model = PROVIDER_DEFAULT_MODELS[provider] if provider in bedrock.PROVIDERS else "anthropic/claude-sonnet-4"
+    model = env.get(ENV_KEY_DEFAULT_MODEL, default_model)
     host = env.get(ENV_KEY_HOST, "0.0.0.0")
     port = int(env.get(ENV_KEY_PORT, "8000"))
 
     # Preserve custom/Azure endpoint config from the source .env — otherwise the
     # regenerated .env drops these and the setup silently falls back to defaults.
     base_url = env.get(ENV_KEY_DEFAULT_BASE_URL, "")
+    if provider in bedrock.PROVIDERS and not base_url:
+        region = env.get("AWS_REGION") or env.get("AWS_DEFAULT_REGION") or "us-east-1"
+        base_url = bedrock.regional_endpoint(provider, region)
     custom_chat_class = env.get(ENV_KEY_CUSTOM_CHAT_CLASS, "")
 
     extras: dict[str, str] = {}

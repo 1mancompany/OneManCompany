@@ -404,7 +404,8 @@ npx --yes @1mancompany/onemancompany@latest uninstall
 
 - [ ] 更多内置工具（看板、进度可视化、甘特图等）
 - [ ] 可选前端主题（未来风、赛博朋克、简约风、像素风等）
-- [ ] 更多 LLM 提供商（Ollama 本地部署、Azure OpenAI、AWS Bedrock 等）
+- [x] [公司托管 Agent 支持 Amazon Bedrock Runtime 和 Mantle](docs/providers-bedrock.md)
+- [ ] 更多 LLM 提供商（Ollama 本地部署等）
 - [ ] 更高效的 AI 协作（多 Agent 交接、并行执行、冲突处理）
 - [ ] 更高效的 Company-hosted Agent Vessel 逻辑（智能重试、上下文延续、成本感知调度）
 

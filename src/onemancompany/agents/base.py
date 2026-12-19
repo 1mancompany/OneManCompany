@@ -15,6 +15,7 @@ from langgraph.prebuilt import create_react_agent
 from langchain_core.messages import HumanMessage, SystemMessage
 
 import onemancompany.core.config as _cfg
+from onemancompany.core import bedrock
 
 from onemancompany.core.config import (
     AGENT_DIR_NAME,
@@ -184,6 +185,7 @@ def make_llm(employee_id: str = "", temperature: float | None = None) -> BaseCha
         effective_temp = temperature
 
     original_auth_method = auth_method
+    original_provider = api_provider
     llm_profile = {
         "hosting": _COMPANY_HOSTING,
         "api_provider": api_provider,
@@ -202,6 +204,13 @@ def make_llm(employee_id: str = "", temperature: float | None = None) -> BaseCha
         auth_method = settings.anthropic_auth_method
 
     prov = get_provider(api_provider)
+
+    if api_provider in bedrock.PROVIDERS:
+        return bedrock.build_bedrock_model(
+            api_provider, model, _resolve_provider_key(api_provider, api_key),
+            employee_api_base_url if original_provider == api_provider else "",
+            temperature=effective_temp,
+        )
 
     # For custom provider, override chat_class from runtime settings
     effective_chat_class = prov.chat_class if prov else CHAT_CLASS_OPENAI

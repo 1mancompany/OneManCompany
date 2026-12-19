@@ -494,6 +494,8 @@ PROVIDER_REGISTRY: dict[str, ProviderConfig] = {
         env_key="minimax_api_key",
         health_url="https://api.minimax.chat/v1/models",
     ),
+    "bedrock": ProviderConfig(env_key="aws_bearer_token_bedrock", chat_class="bedrock"),
+    "bedrock_mantle": ProviderConfig(env_key="aws_bearer_token_bedrock"),
     "azure": ProviderConfig(
         # Azure AI Foundry exposes an OpenAI-compatible v1 API. The resource-specific
         # endpoint (https://<resource>.services.ai.azure.com/openai/v1/) is user-provided
@@ -586,6 +588,9 @@ class Settings(BaseSettings):
     google_api_key: str = ""
     minimax_api_key: str = ""
     azure_api_key: str = ""
+    aws_bearer_token_bedrock: str = ""
+    aws_region: str = ""
+    aws_default_region: str = ""
     custom_api_key: str = ""
 
     # Default provider & model
@@ -683,6 +688,9 @@ def resolve_provider_key(provider_name: str, employee_api_key: str = "") -> str:
 
 def provider_has_credentials(provider_name: str, employee_api_key: str = "") -> bool:
     """Return whether a provider can be used by this employee/company."""
+    if provider_name in {"bedrock", "bedrock_mantle"} and settings.default_api_provider == provider_name:
+        # AWS profiles and instance roles resolve when the client is built.
+        return True
     return bool(resolve_provider_key(provider_name, employee_api_key))
 
 

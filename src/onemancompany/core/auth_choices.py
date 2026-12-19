@@ -69,6 +69,12 @@ AUTH_CHOICE_GROUPS: list[AuthChoiceGroup] = [
         AuthChoiceOption("minimax-oauth", "OAuth", provider="minimax", auth_method="oauth", available=False),
         AuthChoiceOption("minimax-api-key", "API Key", provider="minimax", auth_method="api_key"),
     ]),
+    AuthChoiceGroup("bedrock", "Amazon Bedrock", "Converse with API key or AWS credentials", [
+        AuthChoiceOption("bedrock-api-key", "Bedrock API Key", provider="bedrock", auth_method="api_key"),
+    ]),
+    AuthChoiceGroup("bedrock_mantle", "Amazon Bedrock Mantle", "Chat Completions with API key or AWS credentials", [
+        AuthChoiceOption("bedrock_mantle-api-key", "Bedrock API Key", provider="bedrock_mantle", auth_method="api_key"),
+    ]),
     AuthChoiceGroup("azure", "Azure AI Foundry", "OpenAI-compatible v1 endpoint + API key", [
         AuthChoiceOption("azure-api-key", "API Key", provider="azure", auth_method="api_key"),
     ]),
