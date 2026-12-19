@@ -50,6 +50,29 @@ def test_reject_missing_keys_and_foreign_hosts_before_dispatch():
             client.get("https://example.org/models", headers=AUTH)
 
 
+@pytest.mark.parametrize("model", ["openai.gpt-5.4", "responses/openai.gpt-5.4"])
+def test_native_responses_use_hosted_model_path(model):
+    def handle(request):
+        assert request.url.path == "/openai/v1/responses"
+        assert json.loads(request.content) == {"model": "openai.gpt-5.4", "input": "hi", "store": False}
+        return httpx.Response(200, json={"output": []})
+
+    transport = BedrockTransport(BASE, iam=False, inner=httpx.MockTransport(handle))
+    with httpx.Client(transport=transport, headers=AUTH) as client:
+        client.post(f"{BASE}/responses", json={"model": model, "input": "hi"})
+
+
+def test_no_credentials_fails_before_dispatch(monkeypatch):
+    session = pytest.importorskip("botocore.session")
+    monkeypatch.setattr(session.Session, "get_credentials", lambda _self: None)
+    inner = httpx.MockTransport(lambda _: pytest.fail("unexpected dispatch"))
+    with (
+        httpx.Client(transport=BedrockTransport(BASE, iam=True, inner=inner)) as client,
+        pytest.raises(ValueError, match="No AWS credentials"),
+    ):
+        client.post(f"{BASE}/chat/completions", json=CHAT)
+
+
 def test_native_endpoints_keep_response_shape_and_disable_storage():
     def handle(request):
         if request.method == "GET":

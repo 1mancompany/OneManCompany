@@ -150,6 +150,12 @@ def test_arn_and_api_selection():
     )
     with pytest.raises(ValueError):
         Route(MANTLE, "invoke/anthropic.claude-haiku-4-5")
+    for model in ("invoke/", "invoke/openai.gpt-oss-20b", "invoke/" + profile,
+                  "invoke/" + profile.replace("my-profile", "us.openai.gpt-oss-20b")):
+        with pytest.raises(ValueError):
+            Route(RUNTIME, model)
+    nova = Route(RUNTIME, "invoke/" + profile.replace("my-profile", "us.amazon.nova-lite-v1"))
+    assert nova.payload({"messages": []})["schemaVersion"] == "messages-v1"
     for host in [
         "http://example.org",
         RUNTIME.replace(".amazonaws.com", ".amazonaws.com.evil.test"),
@@ -265,3 +271,45 @@ def test_runtime_gpt_oss_reasoning_never_enters_the_answer():
         event = {"choices": [{"delta": {"content": text}}]}
         chunks.extend(decoder.feed(f"data: {json.dumps(event)}\n\n".encode()))
     assert b"fixture" not in b"".join(chunks) and b"answer" in b"".join(chunks)
+
+
+def test_truncated_reasoning_is_preserved_in_regular_and_streamed_output():
+    route = Route(RUNTIME, "chat/openai.gpt-oss-20b-1:0")
+    partial = "<reasoning>unfinished"
+    reply = route.completion({"choices": [{"message": {"content": partial}}]})
+    assert reply["choices"][0]["message"]["content"] == partial
+    decoder = Stream(route)
+    event = {"choices": [{"delta": {"content": partial}, "finish_reason": "length"}]}
+    chunks = list(decoder.feed(f"data: {json.dumps(event)}\n\n".encode()))
+    chunks.extend(decoder.feed(b'data: {"usage":{"prompt_tokens":2}}\n\ndata: [DONE]\n\n'))
+    output = b"".join(chunks) + decoder.end()
+    assert output.count(partial.encode()) == 1
+    assert b'"finish_reason": "length"' in output
+
+
+def test_messages_merge_user_parts_and_honor_forced_tool_choice():
+    route = Route(MANTLE, "messages/anthropic.claude-haiku-4-5")
+    chat = {
+        "messages": [{"role": "system", "content": [{"text": "be brief"}]},
+                     {"role": "user", "content": "a"}, {"role": "user", "content": "b"}],
+        "tools": [{"type": "function", "function": {"name": "lookup"}}],
+        "tool_choice": "required",
+    }
+    body = route.payload(chat)
+    assert body["system"] == "be brief"
+    assert [part["text"] for part in body["messages"][0]["content"]] == ["a", "b"]
+    assert body["tool_choice"] == {"type": "any"}
+    chat["tool_choice"] = {"type": "function", "function": {"name": "lookup"}}
+    assert route.payload(chat)["tool_choice"] == {"type": "tool", "name": "lookup"}
+    chat["messages"] = [{"role": "user", "content": [{"image_url": "https://example.com/a.png"}]}]
+    with pytest.raises(ValueError, match="inline"):
+        route.payload(chat)
+
+
+def test_responses_schema_and_stream_error():
+    route = Route(MANTLE, "responses/openai.gpt-5.4")
+    schema = {"name": "answer", "schema": {"type": "object"}}
+    body = route.payload({"messages": [], "response_format": {"type": "json_schema", "json_schema": schema}})
+    assert body["text"]["format"] == {"type": "json_schema", **schema}
+    with pytest.raises(ValueError, match="error event"):
+        list(Stream(route).feed(b'data: {"type":"response.failed"}\n\n'))

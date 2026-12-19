@@ -26,9 +26,14 @@ The following examples use `us-east-1`.
 For image input on Chat Completions or Responses, try `us.openai.gpt-5.4` on Runtime or `openai.gpt-5.4` on Mantle. Keep the API prefix in the model field. Mantle automatically uses `/openai/v1` for hosted GPT-5 and GPT-6 models. GPT-OSS uses `/v1` on Mantle and accepts text only.
 
 Both credentials work with ordinary and streamed replies. Invoke supports
-Claude and Nova payloads. Select a model with the capabilities your agent
-needs, such as tool use and inline images. Responses requests set
-`store=false` and include the conversation history.
+Claude and Nova payloads. Use a model ID or an ARN that identifies the
+family. For opaque profile ARNs, choose Converse. Select a model with the
+capabilities your agent needs, such as tool use and inline images. Responses requests set
+`store=false` and include the conversation history. Direct Responses calls
+use the same model-specific Mantle path as the chat adapter.
+
+Runtime GPT-OSS replies may begin with a `<reasoning>` block. Both reply
+modes strip a complete block and preserve partial text on truncation.
 
 ## Manual configuration
 
